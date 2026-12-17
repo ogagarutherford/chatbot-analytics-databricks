@@ -317,5 +317,5 @@ labels["labelled_at"] = labels.labelled_at.dt.floor("s")
 
 for name, df in {"customers": cust, "orders": orders, "conversations": all_conv, "messages": msgs,
                  "intent_labels": labels, "agents": AGENTS, "bot_releases": releases}.items():
-    df.to_parquet(OUT / f"{name}.parquet", index=False)
+    df.to_parquet(OUT / f"{name}.parquet", index=False, coerce_timestamps="us", allow_truncated_timestamps=True)
     print(f"{name:15s} {len(df):>9,} rows")
