@@ -1,0 +1,68 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: "Calendar of every day in the data, with week, month and business flags (A/B test window)."
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]
+
+  - name: dim_intent
+    description: "Intent taxonomy with display names and groups."
+    columns:
+      - name: intent
+        data_tests: [unique, not_null]
+
+  - name: dim_market
+    description: "Markets served (DE, AT, NL, FR)."
+    columns:
+      - name: market
+        data_tests: [unique, not_null]
+
+  - name: fct_conversations
+    description: "One row per chatbot conversation. The central fact table for containment, escalation, accuracy, CSAT and cost."
+    columns:
+      - name: conversation_id
+        description: "Primary key."
+        data_tests: [unique, not_null]
+      - name: conversation_date
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: market
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_market')
+                field: market
+      - name: predicted_intent
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_intent')
+                field: intent
+      - name: bot_release_date
+        description: "Release date of the bot version that handled the conversation."
+        data_tests: [not_null]
+      - name: is_intent_correct
+        description: "Predicted intent equals the human label. Only filled for the 3,000 labelled conversations."
+      - name: total_cost_eur
+        description: "Agent cost plus the assumed €0.40 bot cost."
+        data_tests: [not_null]
+
+  - name: fct_messages
+    description: "One row per message with conversation context."
+    columns:
+      - name: message_id
+        data_tests: [unique, not_null]
+      - name: conversation_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('fct_conversations')
+                field: conversation_id
+      - name: turn_number
+        data_tests: [not_null]
