@@ -1,6 +1,6 @@
 # Parla: Customer-Service Chatbot Analytics on Databricks
 
-**Status:** v1.0 candidate (Day 14 of 15) · **Data:** 100% synthetic · **Stack:** Databricks (Unity Catalog, Delta Lake,
+**Status:** v1.0 (released December 2026) · **Data:** 100% synthetic · **Stack:** Databricks (Unity Catalog, Delta Lake,
 PySpark, serverless SQL, AI Functions, AI/BI dashboards) · dbt Core with dbt-databricks · Python · GitHub
 
 Parla is the support chatbot of a fictional European online home-goods retailer (Germany, Austria, the Netherlands,
@@ -87,3 +87,6 @@ cd dbt && dbt seed && dbt build                       # 23 models, 2 seeds, 88 t
 - **Databricks SQL runs in ANSI mode:** division by zero is an error, not NULL. Every divisor uses `NULLIF`, and local tests run with ANSI on.
 - **Store counts, not rates,** in KPI tables, so any level can be aggregated correctly.
 - **A monitor's threshold is a trade-off:** z ≥ 3 raised 26 alert groups (mostly noise), z ≥ 4 raised 7. A release-specific guardrail catches what the broad monitor misses.
+
+## Build log
+A day-by-day build log (PDF) is attached to the v1.0.0 GitHub release and saved in `docs/`.
