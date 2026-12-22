@@ -97,3 +97,26 @@ models:
         data_tests: [not_null]
       - name: containment_overstatement
         description: "Reported containment minus true containment: how much the bot's own number overstates success."
+
+  - name: mart_nlu_confusion
+    description: "Confusion matrix of intent recognition on the 3,000 human-labelled conversations."
+    columns:
+      - name: true_intent
+        description: "Intent assigned by the QA reviewer."
+        data_tests: [not_null]
+      - name: predicted_intent
+        data_tests: [not_null]
+      - name: conversations
+        data_tests: [not_null]
+
+  - name: mart_nlu_intent_metrics
+    description: "Precision, recall, F1 and a 95% Wilson interval on recall, per intent, on the labelled sample."
+    columns:
+      - name: intent
+        data_tests: [unique, not_null]
+      - name: in_bot_taxonomy
+        description: "False for intents customers raise that the bot was never trained on (and for 'fallback')."
+      - name: precision
+        description: "Of conversations the bot labelled with this intent, the share that truly were this intent."
+      - name: recall
+        description: "Of conversations that truly were this intent, the share the bot recognised."

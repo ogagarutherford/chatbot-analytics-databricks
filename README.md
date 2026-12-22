@@ -1,6 +1,6 @@
 # Parla: Customer-Service Chatbot Analytics on Databricks
 
-**Status:** in progress (Day 7 of 15) · **Data:** 100% synthetic
+**Status:** in progress (Day 8 of 15) · **Data:** 100% synthetic
 
 Parla is the support chatbot of a fictional European online home-goods retailer (DE, AT, NL, FR).
 This project builds a chatbot analytics capability on **Databricks** (Delta Lake, PySpark, Databricks SQL,
