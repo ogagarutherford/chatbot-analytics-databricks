@@ -66,3 +66,34 @@ models:
                 field: conversation_id
       - name: turn_number
         data_tests: [not_null]
+
+  - name: mart_kpis_daily
+    description: >
+      Daily KPI building blocks by market, channel and predicted intent. Counts and sums only, so they can be
+      added up to any level and divided there (never average an average).
+    columns:
+      - name: conversation_date
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: conversations
+        data_tests: [not_null]
+
+  - name: mart_kpis_weekly
+    description: "Weekly scorecard by market plus an 'ALL' total: reported vs true containment, escalation, fallback, repeat contacts, CSAT and cost."
+    columns:
+      - name: week_start
+        data_tests: [not_null]
+      - name: market
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["DE", "AT", "NL", "FR", "ALL"]
+      - name: true_containment
+        description: "Truly contained ÷ conversations. The headline KPI."
+        data_tests: [not_null]
+      - name: containment_overstatement
+        description: "Reported containment minus true containment: how much the bot's own number overstates success."
