@@ -5,6 +5,7 @@ profile: parla
 
 model-paths: ["models"]
 macro-paths: ["macros"]
+analysis-paths: ["analyses"]
 test-paths: ["tests"]
 target-path: "target"
 clean-targets: ["target", "dbt_packages"]
