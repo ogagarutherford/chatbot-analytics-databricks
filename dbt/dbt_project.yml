@@ -21,5 +21,13 @@ models:
       +materialized: table
       +schema: parla_gold
 
+seeds:
+  parla:
+    +schema: parla_gold
+
+vars:
+  ab_test_start: "2026-03-02"
+  ab_test_end: "2026-03-29"
+
 flags:
   send_anonymous_usage_stats: false

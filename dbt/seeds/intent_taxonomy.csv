@@ -1,0 +1,12 @@
+intent,intent_name,intent_group,in_bot_taxonomy,designed_for_self_service
+order_status,Order status,Orders & delivery,true,true
+delivery_issue,Delivery issue,Orders & delivery,true,false
+change_address,Change address,Orders & delivery,true,true
+cancel_order,Cancel order,Orders & delivery,true,true
+return_request,Return request,Returns & refunds,true,true
+refund_status,Refund status,Returns & refunds,true,true
+payment_issue,Payment issue,Account & payment,true,false
+account_login,Account login,Account & payment,true,true
+product_question,Product question,Product,true,true
+human_request,Human request,Human handoff,true,false
+fallback,Not understood (fallback),Not understood,false,false

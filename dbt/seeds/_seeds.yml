@@ -1,0 +1,15 @@
+version: 2
+
+seeds:
+  - name: intent_taxonomy
+    description: "The chatbot's intent taxonomy, maintained by the CX Automation team. 'fallback' means the bot did not understand."
+    config:
+      column_types: {in_bot_taxonomy: boolean, designed_for_self_service: boolean}
+    columns:
+      - name: intent
+        data_tests: [unique, not_null]
+  - name: markets
+    description: "Markets served by the retailer."
+    columns:
+      - name: market
+        data_tests: [unique, not_null]
