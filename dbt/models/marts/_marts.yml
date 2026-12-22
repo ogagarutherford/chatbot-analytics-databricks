@@ -120,3 +120,25 @@ models:
         description: "Of conversations the bot labelled with this intent, the share that truly were this intent."
       - name: recall
         description: "Of conversations that truly were this intent, the share the bot recognised."
+
+  - name: mart_intent_monitor
+    description: >
+      Daily early-warning monitor per market and predicted intent: last-7-day share vs the 28 days before,
+      with a binomial z-score. is_alert = |z| >= 4, a change of at least 2 points and a full baseline.
+    columns:
+      - name: conversation_date
+        data_tests: [not_null]
+      - name: is_alert
+        description: "True when the intent's recent share moved far beyond normal day-to-day noise."
+
+  - name: mart_release_impact
+    description: >
+      Difference-in-differences for market-specific bot releases: change in the intent share in the release market(s)
+      minus the change in the other markets, 14 days before vs after release. Releases to all markets are skipped.
+    columns:
+      - name: bot_version
+        data_tests: [not_null]
+      - name: did_estimate
+        description: "Change caused by the release, in share points (negative = intent recognised less often)."
+      - name: is_significant_shift
+        description: "|z| >= 3."
