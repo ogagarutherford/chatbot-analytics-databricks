@@ -1,0 +1,18 @@
+version: 2
+
+sources:
+  - name: silver
+    description: "Cleaned and enriched tables built by the Databricks silver notebook (Day 4)."
+    database: workspace
+    schema: parla_silver
+    tables:
+      - name: conversations
+        description: "One row per chatbot conversation, with outcome flags, repeat contacts, true containment and cost."
+      - name: messages
+        description: "Chat transcript messages with event flags."
+      - name: intent_labels
+        description: "Human-labelled true intent for a 3,000-conversation sample."
+      - name: customers
+      - name: orders
+      - name: agents
+      - name: bot_releases
