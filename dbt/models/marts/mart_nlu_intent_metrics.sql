@@ -46,12 +46,12 @@ select
     round(2 * m.precision_raw * m.recall_raw / nullif(m.precision_raw + m.recall_raw, 0), 3) as f1,
     -- 95% Wilson score interval for recall (z = 1.96): honest uncertainty for small samples
     round(
-        (m.recall_raw + 1.9208 / m.actual_count
-         - 1.96 * sqrt(m.recall_raw * (1 - m.recall_raw) / m.actual_count + 0.9604 / power(m.actual_count, 2)))
-        / (1 + 3.8416 / m.actual_count), 3)                                     as recall_ci_low,
+        (m.recall_raw + 1.9208 / nullif(m.actual_count, 0)
+         - 1.96 * sqrt(m.recall_raw * (1 - m.recall_raw) / nullif(m.actual_count, 0) + 0.9604 / nullif(power(m.actual_count, 2), 0)))
+        / (1 + 3.8416 / nullif(m.actual_count, 0)), 3)                                     as recall_ci_low,
     round(
-        (m.recall_raw + 1.9208 / m.actual_count
-         + 1.96 * sqrt(m.recall_raw * (1 - m.recall_raw) / m.actual_count + 0.9604 / power(m.actual_count, 2)))
-        / (1 + 3.8416 / m.actual_count), 3)                                     as recall_ci_high
+        (m.recall_raw + 1.9208 / nullif(m.actual_count, 0)
+         + 1.96 * sqrt(m.recall_raw * (1 - m.recall_raw) / nullif(m.actual_count, 0) + 0.9604 / nullif(power(m.actual_count, 2), 0)))
+        / (1 + 3.8416 / nullif(m.actual_count, 0)), 3)                                     as recall_ci_high
 from metrics m
 left join {{ ref('dim_intent') }} t on m.intent = t.intent
