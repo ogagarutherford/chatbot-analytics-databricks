@@ -1,0 +1,1077 @@
+{
+  "datasets": [
+    {
+      "name": "65c29af4",
+      "displayName": "headline",
+      "queryLines": [
+        "-- [headline]  one row of headline KPIs\r\n",
+        "SELECT\r\n",
+        "  SUM(conversations)                                          AS conversations,\r\n",
+        "  ROUND(SUM(reported_contained) / SUM(conversations), 3)      AS reported_containment,\r\n",
+        "  ROUND(SUM(truly_contained)    / SUM(conversations), 3)      AS true_containment,\r\n",
+        "  ROUND(SUM(escalated)          / SUM(conversations), 3)      AS escalation_rate,\r\n",
+        "  ROUND(SUM(csat_score_sum)     / SUM(csat_responses), 2)     AS avg_csat,\r\n",
+        "  ROUND(SUM(total_cost_eur)     / SUM(conversations), 2)      AS cost_per_conversation_eur\r\n",
+        "FROM workspace.parla_gold.mart_kpis_daily;"
+      ]
+    },
+    {
+      "name": "b3b7f922",
+      "displayName": "Weekly Analysis of Containment and Customer Satisfaction Trends",
+      "queryLines": [
+        "-- [weekly_trend]  reported vs true containment and fallback, all markets\r\n",
+        "SELECT week_start, reported_containment, true_containment, fallback_rate, escalation_rate, avg_csat\r\n",
+        "FROM workspace.parla_gold.mart_kpis_weekly\r\n",
+        "WHERE market = 'ALL';"
+      ]
+    },
+    {
+      "name": "926cf8cb",
+      "displayName": "Intent Performance Metrics Summary Dataset",
+      "queryLines": [
+        "-- [by_intent]  performance by predicted intent\r\n",
+        "SELECT i.intent_name, i.intent_group,\r\n",
+        "       SUM(k.conversations)                                     AS conversations,\r\n",
+        "       ROUND(SUM(k.reported_contained) / SUM(k.conversations), 3) AS reported_containment,\r\n",
+        "       ROUND(SUM(k.truly_contained)    / SUM(k.conversations), 3) AS true_containment,\r\n",
+        "       ROUND(SUM(k.csat_score_sum)     / SUM(k.csat_responses), 2) AS avg_csat\r\n",
+        "FROM workspace.parla_gold.mart_kpis_daily k\r\n",
+        "JOIN workspace.parla_gold.dim_intent i ON k.predicted_intent = i.intent\r\n",
+        "GROUP BY ALL;"
+      ]
+    },
+    {
+      "name": "ba737424",
+      "displayName": "fallback_by_market",
+      "queryLines": [
+        "-- [fallback_by_market]  7-day fallback share per market (shows the April jump and the French bug)\r\n",
+        "SELECT conversation_date, market, recent_7d_share AS fallback_share_7d, is_alert\r\n",
+        "FROM workspace.parla_gold.mart_intent_monitor\r\n",
+        "WHERE predicted_intent = 'fallback';"
+      ]
+    },
+    {
+      "name": "dc3ab2d3",
+      "displayName": "nlu_quality",
+      "queryLines": [
+        "-- [nlu_quality]  precision and recall per intent\r\n",
+        "SELECT intent, in_bot_taxonomy, actual_count, precision, recall, f1, recall_ci_low, recall_ci_high\r\n",
+        "FROM workspace.parla_gold.mart_nlu_intent_metrics\r\n",
+        "WHERE intent <> 'fallback';"
+      ]
+    },
+    {
+      "name": "65c86d2f",
+      "displayName": "alerts",
+      "queryLines": [
+        "-- [alerts]  incidents raised by the daily monitor\r\n",
+        "SELECT market, predicted_intent, direction,\r\n",
+        "       MIN(conversation_date) AS first_alert, MAX(conversation_date) AS last_alert,\r\n",
+        "       COUNT(*) AS alert_days, MAX(ABS(z_score)) AS max_abs_z\r\n",
+        "FROM workspace.parla_gold.mart_intent_monitor\r\n",
+        "WHERE is_alert\r\n",
+        "GROUP BY ALL;"
+      ]
+    },
+    {
+      "name": "c73d139a",
+      "displayName": "release_impact",
+      "queryLines": [
+        "-- [release_impact]  difference-in-differences for market-specific releases\r\n",
+        "SELECT bot_version, release_date, predicted_intent, did_estimate, did_ci_low, did_ci_high, z_score, is_significant_shift\r\n",
+        "FROM workspace.parla_gold.mart_release_impact;"
+      ]
+    },
+    {
+      "name": "deb6166e",
+      "displayName": "value_monthly",
+      "queryLines": [
+        "-- [value_monthly]  true vs reported savings\r\n",
+        "SELECT month_start,\r\n",
+        "       ROUND(SUM(total_cost_eur), 0)          AS total_cost_eur,\r\n",
+        "       ROUND(SUM(reported_savings_eur), 0)    AS reported_savings_eur,\r\n",
+        "       ROUND(SUM(true_savings_eur), 0)        AS true_savings_eur,\r\n",
+        "       ROUND(SUM(overstated_savings_eur), 0)  AS overstated_savings_eur\r\n",
+        "FROM workspace.parla_gold.mart_business_case_monthly\r\n",
+        "GROUP BY month_start;"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "6995f2d8",
+      "displayName": "Overview",
+      "layout": [
+        {
+          "widget": {
+            "name": "overview_textbox",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "The bot resolves 38% of conversations, not the 58% its dashboard reports. Fallback jumped in mid-April when customers started asking about the SPRING20 voucher code."
+                  ],
+                  "fields": []
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "conversations_counter",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "65c29af4",
+                  "fields": [
+                    {
+                      "name": "count(conversations)",
+                      "expression": "COUNT(`conversations`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Conversations"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "count(conversations)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "avg_csat_counter",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "65c29af4",
+                  "fields": [
+                    {
+                      "name": "count(avg_csat)",
+                      "expression": "COUNT(`avg_csat`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Average CSAT"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "count(avg_csat)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "reported_containment_counter",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "65c29af4",
+                  "fields": [
+                    {
+                      "name": "count(reported_containment)",
+                      "expression": "COUNT(`reported_containment`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Reported containment"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "count(reported_containment)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "true_containment_counter",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "65c29af4",
+                  "fields": [
+                    {
+                      "name": "count(true_containment)",
+                      "expression": "COUNT(`true_containment`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "True containment"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "count(true_containment)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 2,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "escalation_rate_counter",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "65c29af4",
+                  "fields": [
+                    {
+                      "name": "count(escalation_rate)",
+                      "expression": "COUNT(`escalation_rate`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Escalation rate"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "count(escalation_rate)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "reported_vs_true_containment_line",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "b3b7f922",
+                  "fields": [
+                    {
+                      "name": "true_containment",
+                      "expression": "`true_containment`"
+                    },
+                    {
+                      "name": "week_start",
+                      "expression": "`week_start`"
+                    },
+                    {
+                      "name": "sum(reported_containment)",
+                      "expression": "SUM(`reported_containment`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Reported vs true containment"
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "week_start",
+                  "displayName": "week_start",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(reported_containment)",
+                  "displayName": "reported_containment",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "true_containment",
+                  "displayName": "true_containment",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 4,
+            "width": 6,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "containment_by_intent_bar",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "926cf8cb",
+                  "fields": [
+                    {
+                      "name": "true_containment",
+                      "expression": "`true_containment`"
+                    },
+                    {
+                      "name": "intent_name",
+                      "expression": "`intent_name`"
+                    },
+                    {
+                      "name": "sum(reported_containment)",
+                      "expression": "SUM(`reported_containment`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Containment by intent"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "intent_name",
+                  "displayName": "intent_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(reported_containment)",
+                  "displayName": "reported_containment",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "true_containment",
+                  "displayName": "true_containment",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 12,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "fallback_rate_line",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "b3b7f922",
+                  "fields": [
+                    {
+                      "name": "week_start",
+                      "expression": "`week_start`"
+                    },
+                    {
+                      "name": "sum(fallback_rate)",
+                      "expression": "SUM(`fallback_rate`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Fallback rate"
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "week_start",
+                  "displayName": "week_start",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(fallback_rate)",
+                  "displayName": "fallback_rate",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "week_start",
+                  "displayName": "week_start",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 6,
+            "height": 4
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "ececc99f",
+      "displayName": "Global Filters",
+      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "quality_monitoring",
+      "displayName": "Quality & monitoring",
+      "layout": [
+        {
+          "widget": {
+            "name": "quality_textbox",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "Intent accuracy is 84%. Voucher questions are 0% recognised. Release 3.4 cut French refund recognition by 3.7 points until the 1 June hotfix."
+                  ],
+                  "fields": []
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "fallback_share_by_market_line",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ba737424",
+                  "fields": [
+                    {
+                      "name": "market",
+                      "expression": "`market`"
+                    },
+                    {
+                      "name": "conversation_date",
+                      "expression": "`conversation_date`"
+                    },
+                    {
+                      "name": "sum(fallback_share_7d)",
+                      "expression": "SUM(`fallback_share_7d`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Fallback share by market (7 days)"
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "conversation_date",
+                  "displayName": "conversation_date",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(fallback_share_7d)",
+                  "displayName": "fallback_share_7d",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "market",
+                  "displayName": "market",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 12,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "precision_recall_by_intent_bar",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dc3ab2d3",
+                  "fields": [
+                    {
+                      "name": "recall",
+                      "expression": "`recall`"
+                    },
+                    {
+                      "name": "intent",
+                      "expression": "`intent`"
+                    },
+                    {
+                      "name": "sum(precision)",
+                      "expression": "SUM(`precision`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Precision and recall by intent"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "intent",
+                  "displayName": "intent",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(precision)",
+                  "displayName": "precision",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "recall",
+                  "displayName": "recall",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 12,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "monitor_incidents_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "65c86d2f",
+                  "fields": [
+                    {
+                      "name": "market",
+                      "expression": "`market`"
+                    },
+                    {
+                      "name": "predicted_intent",
+                      "expression": "`predicted_intent`"
+                    },
+                    {
+                      "name": "direction",
+                      "expression": "`direction`"
+                    },
+                    {
+                      "name": "first_alert",
+                      "expression": "`first_alert`"
+                    },
+                    {
+                      "name": "last_alert",
+                      "expression": "`last_alert`"
+                    },
+                    {
+                      "name": "alert_days",
+                      "expression": "`alert_days`"
+                    },
+                    {
+                      "name": "max_abs_z",
+                      "expression": "`max_abs_z`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Monitor incidents"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "market"
+                  },
+                  {
+                    "fieldName": "predicted_intent"
+                  },
+                  {
+                    "fieldName": "direction"
+                  },
+                  {
+                    "fieldName": "first_alert"
+                  },
+                  {
+                    "fieldName": "last_alert"
+                  },
+                  {
+                    "fieldName": "alert_days"
+                  },
+                  {
+                    "fieldName": "max_abs_z"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 10,
+            "width": 6,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "release_guardrail_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "c73d139a",
+                  "fields": [
+                    {
+                      "name": "bot_version",
+                      "expression": "`bot_version`"
+                    },
+                    {
+                      "name": "release_date",
+                      "expression": "`release_date`"
+                    },
+                    {
+                      "name": "predicted_intent",
+                      "expression": "`predicted_intent`"
+                    },
+                    {
+                      "name": "did_estimate",
+                      "expression": "`did_estimate`"
+                    },
+                    {
+                      "name": "did_ci_low",
+                      "expression": "`did_ci_low`"
+                    },
+                    {
+                      "name": "did_ci_high",
+                      "expression": "`did_ci_high`"
+                    },
+                    {
+                      "name": "z_score",
+                      "expression": "`z_score`"
+                    },
+                    {
+                      "name": "is_significant_shift",
+                      "expression": "`is_significant_shift`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Release guardrail"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "bot_version"
+                  },
+                  {
+                    "fieldName": "release_date"
+                  },
+                  {
+                    "fieldName": "predicted_intent"
+                  },
+                  {
+                    "fieldName": "did_estimate"
+                  },
+                  {
+                    "fieldName": "did_ci_low"
+                  },
+                  {
+                    "fieldName": "did_ci_high"
+                  },
+                  {
+                    "fieldName": "z_score"
+                  },
+                  {
+                    "fieldName": "is_significant_shift"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 10,
+            "width": 6,
+            "height": 4
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "value",
+      "displayName": "Value",
+      "layout": [
+        {
+          "widget": {
+            "name": "value_textbox",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "True savings are about €296k a year, a third less than reported. Four fixes are worth about €44.5k a year."
+                  ],
+                  "fields": []
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "reported_vs_true_savings_bar",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "deb6166e",
+                  "fields": [
+                    {
+                      "name": "true_savings_eur",
+                      "expression": "`true_savings_eur`"
+                    },
+                    {
+                      "name": "month_start",
+                      "expression": "`month_start`"
+                    },
+                    {
+                      "name": "sum(reported_savings_eur)",
+                      "expression": "SUM(`reported_savings_eur`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Reported vs true savings"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "month_start",
+                  "displayName": "month_start",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(reported_savings_eur)",
+                  "displayName": "reported_savings_eur",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "true_savings_eur",
+                  "displayName": "true_savings_eur",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 12,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "monthly_cost_savings_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "deb6166e",
+                  "fields": [
+                    {
+                      "name": "month_start",
+                      "expression": "`month_start`"
+                    },
+                    {
+                      "name": "total_cost_eur",
+                      "expression": "`total_cost_eur`"
+                    },
+                    {
+                      "name": "reported_savings_eur",
+                      "expression": "`reported_savings_eur`"
+                    },
+                    {
+                      "name": "true_savings_eur",
+                      "expression": "`true_savings_eur`"
+                    },
+                    {
+                      "name": "overstated_savings_eur",
+                      "expression": "`overstated_savings_eur`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Monthly cost and savings"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "month_start"
+                  },
+                  {
+                    "fieldName": "total_cost_eur"
+                  },
+                  {
+                    "fieldName": "reported_savings_eur"
+                  },
+                  {
+                    "fieldName": "true_savings_eur"
+                  },
+                  {
+                    "fieldName": "overstated_savings_eur"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 12,
+            "height": 4
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}
