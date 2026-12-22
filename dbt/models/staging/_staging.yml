@@ -1,0 +1,109 @@
+version: 2
+
+models:
+  - name: stg_conversations
+    description: "One row per chatbot conversation (staging view over silver)."
+    columns:
+      - name: conversation_id
+        description: "Primary key."
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
+      - name: market
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["DE", "AT", "NL", "FR"]
+      - name: channel
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["web_chat", "app_chat", "whatsapp"]
+      - name: outcome
+        description: "bot_resolved, escalated or abandoned."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["bot_resolved", "escalated", "abandoned"]
+      - name: predicted_intent
+        description: "Intent predicted by the bot's NLU model; 'fallback' when not understood."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["order_status", "delivery_issue", "return_request", "refund_status", "cancel_order",
+                         "change_address", "product_question", "payment_issue", "account_login", "human_request", "fallback"]
+      - name: is_truly_contained
+        description: "Bot resolved it and the customer did not come back within 7 days."
+        data_tests: [not_null]
+      - name: csat_score
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5]
+                quote: false
+      - name: agent_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_agents')
+                field: agent_id
+
+  - name: stg_messages
+    description: "One row per chat message."
+    columns:
+      - name: message_id
+        description: "Primary key: conversation_id + message_seq."
+        data_tests: [unique, not_null]
+      - name: conversation_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_conversations')
+                field: conversation_id
+      - name: sender
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["customer", "bot"]
+
+  - name: stg_intent_labels
+    description: "Human-labelled true intent (ground truth for NLU accuracy)."
+    columns:
+      - name: conversation_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_conversations')
+                field: conversation_id
+      - name: human_intent
+        data_tests: [not_null]
+
+  - name: stg_agents
+    columns:
+      - name: agent_id
+        data_tests: [unique, not_null]
+
+  - name: stg_bot_releases
+    columns:
+      - name: bot_version
+        data_tests: [unique, not_null]
+
+  - name: stg_customers
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+
+  - name: stg_orders
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]

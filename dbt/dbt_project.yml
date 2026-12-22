@@ -1,0 +1,25 @@
+name: parla
+version: "1.0.0"
+config-version: 2
+profile: parla
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  parla:
+    +persist_docs:
+      relation: true
+      columns: true
+    staging:
+      +materialized: view
+      +schema: parla_staging
+    marts:
+      +materialized: table
+      +schema: parla_gold
+
+flags:
+  send_anonymous_usage_stats: false

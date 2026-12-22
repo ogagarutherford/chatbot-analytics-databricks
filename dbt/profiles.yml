@@ -1,0 +1,13 @@
+# Connection settings come from environment variables, so no secret is ever committed.
+# Set them once per Codespace (see docs/dbt_setup.md).
+parla:
+  target: dev
+  outputs:
+    dev:
+      type: databricks
+      catalog: workspace
+      schema: parla_dev            # fallback schema; models use parla_staging / parla_gold
+      host: "{{ env_var('DATABRICKS_HOST') }}"
+      http_path: "{{ env_var('DATABRICKS_HTTP_PATH') }}"
+      token: "{{ env_var('DATABRICKS_TOKEN') }}"
+      threads: 4
