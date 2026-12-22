@@ -171,3 +171,16 @@ models:
     columns:
       - name: fallback_replies
         data_tests: [unique, not_null]
+
+  - name: mart_business_case_monthly
+    description: >
+      Monthly chatbot value by market: costs, and savings versus an agent handling the same contact.
+      Reported savings use the bot's own resolved flag; true savings use true containment.
+    columns:
+      - name: month_start
+        data_tests: [not_null]
+      - name: market
+        data_tests: [not_null]
+      - name: true_savings_eur
+        description: "Truly contained conversations × (agent cost per escalation − bot cost per conversation)."
+        data_tests: [not_null]
