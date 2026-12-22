@@ -142,3 +142,20 @@ models:
         description: "Change caused by the release, in share points (negative = intent recognised less often)."
       - name: is_significant_shift
         description: "|z| >= 3."
+
+  - name: mart_ab_wismo
+    description: "Order-status flow A/B test (2–29 March 2026): one row per variant with outcome counts."
+    columns:
+      - name: flow_variant
+        data_tests:
+          - unique
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["wismo_v1", "wismo_v2"]
+
+  - name: mart_ab_wismo_segments
+    description: "Order-status flow A/B test split by market and channel."
+    columns:
+      - name: flow_variant
+        data_tests: [not_null]
