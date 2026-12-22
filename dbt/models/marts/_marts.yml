@@ -159,3 +159,15 @@ models:
     columns:
       - name: flow_variant
         data_tests: [not_null]
+
+  - name: mart_turn_dropoff
+    description: "Conversation-length funnel: conversations reaching each bot turn and how those stopping there ended."
+    columns:
+      - name: turn_number
+        data_tests: [unique, not_null]
+
+  - name: mart_fallback_friction
+    description: "Outcomes and CSAT by number of fallback ('didn't get that') replies in a conversation."
+    columns:
+      - name: fallback_replies
+        data_tests: [unique, not_null]
